@@ -1,4 +1,4 @@
-const CACHE_NAME = 'task-os-amoled-v4';
+const CACHE_NAME = 'task-os-amoled-v5';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {

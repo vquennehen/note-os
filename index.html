@@ -38,7 +38,6 @@
       --warn: #ffd166;
       --glow: 0 0 7px rgba(57, 255, 108, 0.36);
       --glow-strong: 0 0 12px rgba(57, 255, 108, 0.6);
-      --scanline-opacity: 0.14;
       --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'Fira Code', 'Cascadia Mono', 'SFMono-Regular', 'Consolas', 'Liberation Mono', 'Courier New', monospace;
     }
 
@@ -130,38 +129,7 @@
       appearance: none;
     }
 
-    /* Subtle CRT overlays */
-    .crt-overlay {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 900;
-      transition: opacity 0.25s ease;
-    }
-
-    body[data-crt="off"] .crt-overlay {
-      opacity: 0;
-    }
-
-    .crt-scanlines {
-      background: repeating-linear-gradient(
-        to bottom,
-        rgba(0, 0, 0, 0) 0px,
-        rgba(0, 0, 0, 0) 2px,
-        rgba(0, 0, 0, var(--scanline-opacity)) 3px,
-        rgba(0, 0, 0, var(--scanline-opacity)) 4px
-      );
-    }
-
-    .crt-vignette {
-      background: radial-gradient(
-        ellipse at center,
-        rgba(0, 0, 0, 0) 64%,
-        rgba(0, 0, 0, 0.55) 100%
-      );
-    }
-
-    body[data-crt="on"] .glow-text {
+    .glow-text {
       text-shadow: var(--glow);
     }
 
@@ -287,8 +255,20 @@
 
     .progress-mini {
       font-size: 12px;
-      color: var(--fg-dim);
+      color: var(--fg-bright);
+      font-weight: 600;
       white-space: nowrap;
+    }
+
+    .progress-ascii {
+      font-size: 12px;
+      color: var(--fg);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .top-bar {
+      flex-wrap: wrap;
     }
 
     .top-right {
@@ -964,9 +944,7 @@
     }
   </style>
 </head>
-<body data-theme="green" data-crt="on">
-  <div class="crt-overlay crt-scanlines" aria-hidden="true"></div>
-  <div class="crt-overlay crt-vignette" aria-hidden="true"></div>
+<body data-theme="green">
 
   <!-- BIOS / DOS Boot Sequence -->
   <div class="boot-screen" id="bootScreen" role="dialog" aria-label="System boot sequence">
@@ -995,7 +973,7 @@
 &gt; Type a task below and press Enter.
 &gt; Natural deadlines auto-set reminders (e.g. "pick up eggs at 17:30", "deploy site in 3 days", "call mom tomorrow 9am").
 &gt; Tap [@ ▾] to set or edit a date &amp; time manually.
-&gt; Type <span class="code-chip">config</span> and press Enter anytime for Settings (themes, CRT, audio, notifications &amp; install).</div>
+&gt; Type <span class="code-chip">config</span> and press Enter anytime for Settings (themes, audio, notifications &amp; install).</div>
       <div class="modal-actions">
         <button type="button" class="cmd-btn active" id="welcomeCloseBtn">[START]</button>
       </div>
@@ -1022,17 +1000,6 @@
             <option value="white">ICE WHITE</option>
             <option value="crimson">CRIMSON</option>
             <option value="violet">VIOLET</option>
-          </select>
-        </div>
-
-        <div class="config-row">
-          <div>
-            <span class="config-label">CRT EFFECTS</span>
-            <span class="config-sub">Scanlines &amp; phosphor glow</span>
-          </div>
-          <select id="crtSelect" class="term-select" aria-label="CRT effects">
-            <option value="on">ON</option>
-            <option value="off">OFF</option>
           </select>
         </div>
 
@@ -1096,6 +1063,7 @@
         <span class="brand-dot" aria-hidden="true"></span>
         <span class="brand-name">TASK-OS</span>
         <span class="progress-mini" id="progressCounter">[0/0]</span>
+        <span class="progress-ascii" id="progressBar">[░░░░░░░░░░] 0%</span>
       </div>
 
       <div class="top-right">
@@ -1389,7 +1357,6 @@
               return {
                 tasks: parsed.tasks,
                 theme: VALID_THEMES.includes(parsed.theme) ? parsed.theme : 'green',
-                crt: parsed.crt === false ? false : true,
                 sound: parsed.sound === false ? false : true,
                 filter: ['all', 'pending', 'completed'].includes(parsed.filter) ? parsed.filter : 'all',
                 welcomed: Boolean(parsed.welcomed)
@@ -1402,7 +1369,6 @@
         return {
           tasks: [],
           theme: 'green',
-          crt: true,
           sound: true,
           filter: 'all',
           welcomed: false
@@ -1442,12 +1408,12 @@
       const configCloseTopBtn = document.getElementById('configCloseTopBtn');
       const configDoneBtn = document.getElementById('configDoneBtn');
       const themeSelect = document.getElementById('themeSelect');
-      const crtSelect = document.getElementById('crtSelect');
       const soundSelect = document.getElementById('soundSelect');
       const configNotifBtn = document.getElementById('configNotifBtn');
       const configInstallBtn = document.getElementById('configInstallBtn');
       const configRebootBtn = document.getElementById('configRebootBtn');
       const progressCounter = document.getElementById('progressCounter');
+      const progressBar = document.getElementById('progressBar');
       const filterMenuBtn = document.getElementById('filterMenuBtn');
       const filterMenu = document.getElementById('filterMenu');
       const countAll = document.getElementById('countAll');
@@ -1564,9 +1530,7 @@
 
       function applyPreferences() {
         document.body.setAttribute('data-theme', state.theme);
-        document.body.setAttribute('data-crt', state.crt ? 'on' : 'off');
         themeSelect.value = state.theme;
-        crtSelect.value = state.crt ? 'on' : 'off';
         soundSelect.value = state.sound ? 'on' : 'off';
         updateNotifButton();
       }
@@ -1910,7 +1874,12 @@
         const done = state.tasks.filter(t => t.completed).length;
         const pending = total - done;
 
+        const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+        const barWidth = 10;
+        const filled = total === 0 ? 0 : Math.round((done / total) * barWidth);
+        const barStr = '█'.repeat(filled) + '░'.repeat(barWidth - filled);
         progressCounter.textContent = '[' + done + '/' + total + ']';
+        progressBar.textContent = '[' + barStr + '] ' + pct + '%';
         countAll.textContent = String(total);
         countPending.textContent = String(pending);
         countCompleted.textContent = String(done);
@@ -2481,13 +2450,6 @@
         applyPreferences();
         saveState();
         setStatus('THEME: ' + state.theme.toUpperCase());
-      });
-
-      crtSelect.addEventListener('change', function () {
-        state.crt = crtSelect.value === 'on';
-        playClickSound();
-        applyPreferences();
-        saveState();
       });
 
       soundSelect.addEventListener('change', function () {
