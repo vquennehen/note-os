@@ -7,7 +7,7 @@
 
   <!-- PWA & AMOLED Pure-Black System Bar Metadata -->
   <meta name="application-name" content="TASK-OS" />
-  <meta name="description" content="Ultra-minimalist AMOLED retro CRT command-line task manager with reminders." />
+  <meta name="description" content="Ultra-minimalist AMOLED retro CRT command-line task manager with natural-language reminders." />
   <meta name="theme-color" content="#000000" />
   <meta name="msapplication-navbutton-color" content="#000000" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -19,7 +19,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='64' fill='%23000000'/%3E%3Crect x='24' y='24' width='464' height='464' rx='44' fill='none' stroke='%2339ff6c' stroke-width='16'/%3E%3Ctext x='68' y='290' font-family='monospace' font-size='180' font-weight='bold' fill='%2339ff6c'%3E%3E_%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23000000'/%3E%3Crect x='24' y='24' width='464' height='464' rx='44' fill='none' stroke='%2339ff6c' stroke-width='18'/%3E%3Ctext x='68' y='290' font-family='monospace' font-size='180' font-weight='bold' fill='%2339ff6c'%3E%3E_%3C/text%3E%3C/svg%3E" />
 
-  <!-- Inline Web App Manifest (pure #000000 theme & background for transparent/black mobile gesture bar) -->
+  <!-- Inline Web App Manifest -->
   <link rel="manifest" id="pwaManifestLink" href="./manifest.json" />
 
   <style>
@@ -42,7 +42,6 @@
       --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'Fira Code', 'Cascadia Mono', 'SFMono-Regular', 'Consolas', 'Liberation Mono', 'Courier New', monospace;
     }
 
-    /* AMOLED Phosphor Themes (pure #000000 canvas on all themes) */
     body[data-theme="amber"] {
       --fg: #ffb000;
       --fg-bright: #ffe08a;
@@ -122,7 +121,16 @@
       transition: color 0.2s ease;
     }
 
-    /* Subtle CRT overlays (AMOLED-safe pure black) */
+    /* Hide native browser search clear button */
+    input[type="search"]::-webkit-search-decoration,
+    input[type="search"]::-webkit-search-cancel-button,
+    input[type="search"]::-webkit-search-results-button,
+    input[type="search"]::-webkit-search-results-decoration {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    /* Subtle CRT overlays */
     .crt-overlay {
       position: fixed;
       inset: 0;
@@ -157,7 +165,6 @@
       text-shadow: var(--glow);
     }
 
-    /* Full-height ultra-minimal AMOLED container */
     .app-shell {
       width: 100%;
       max-width: 780px;
@@ -291,7 +298,6 @@
       position: relative;
     }
 
-    /* Minimal terminal button */
     .cmd-btn {
       background: #000000;
       color: var(--fg);
@@ -335,17 +341,6 @@
     .cmd-btn.small {
       font-size: 11px;
       padding: 3px 6px;
-    }
-
-    .cmd-btn.ghost {
-      border-color: transparent;
-      color: var(--fg-dim);
-    }
-
-    .cmd-btn.ghost:hover {
-      background: transparent;
-      color: var(--fg-bright);
-      border-color: var(--border);
     }
 
     /* Dropdown menus */
@@ -644,7 +639,6 @@
     .status-badge.overdue { color: #ff8e96; border-color: var(--alert); background: rgba(255, 77, 90, 0.14); }
     .status-badge.done { color: var(--fg-muted); border-color: var(--fg-muted); }
 
-    /* Task action dropdown */
     .task-menu-btn {
       background: transparent;
       border: 1px solid transparent;
@@ -693,7 +687,7 @@
       flex-wrap: wrap;
     }
 
-    /* Status feedback line (ultra-slim above bottom bar) */
+    /* Ultra-slim Status Line */
     .status-line {
       padding: 4px 16px;
       font-size: 11px;
@@ -703,6 +697,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       flex-shrink: 0;
     }
 
@@ -712,7 +707,11 @@
       white-space: nowrap;
     }
 
-    /* Bottom-Docked Single Command Bar (AMOLED Pure Black + Safe Area) */
+    .status-line-text.nlp-active {
+      color: var(--fg-bright);
+    }
+
+    /* Bottom-Docked Single Command Bar (no <form> wrapper to block Android autofill bar) */
     .bottom-dock {
       background: #000000;
       border-top: 1px solid var(--border);
@@ -761,6 +760,8 @@
       outline: none;
       caret-color: transparent;
       padding: 3px 0;
+      -webkit-appearance: none;
+      appearance: none;
     }
 
     .cli-input::placeholder {
@@ -810,7 +811,7 @@
       50%, 100% { opacity: 0; }
     }
 
-    /* Upward Reminder Dropdown anchored to the bottom bar */
+    /* Upward Reminder Dropdown */
     .reminder-popover {
       position: absolute;
       left: 14px;
@@ -871,7 +872,7 @@
       box-shadow: var(--glow);
     }
 
-    /* Modals (Welcome, Config, Confirm) */
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -964,7 +965,6 @@
   </style>
 </head>
 <body data-theme="green" data-crt="on">
-  <!-- Subtle CRT overlays -->
   <div class="crt-overlay crt-scanlines" aria-hidden="true"></div>
   <div class="crt-overlay crt-vignette" aria-hidden="true"></div>
 
@@ -972,7 +972,7 @@
   <div class="boot-screen" id="bootScreen" role="dialog" aria-label="System boot sequence">
     <div class="boot-box glow-text">
       <div class="boot-header">
-        <span>TASK-OS BIOS v2.0 // AMOLED-CRT</span>
+        <span>TASK-OS BIOS v2.1 // AMOLED-CRT</span>
         <span id="bootMemCounter">MEM: 000K</span>
       </div>
       <div class="boot-log" id="bootLog"></div>
@@ -988,20 +988,21 @@
     <div class="modal-box glow-text">
       <div class="modal-title" id="welcomeTitle">
         <span>WELCOME TO TASK-OS</span>
-        <span>v2.0</span>
+        <span>v2.1</span>
       </div>
       <div class="modal-body">Minimalist AMOLED command-line task terminal.
 
-&gt; Type a task in the bottom bar and press Enter.
-&gt; Tap [@ ▾] inside the bar to set a date &amp; time reminder.
-&gt; Type <span class="code-chip">config</span> in the bar and press Enter anytime to open Settings (themes, CRT effects, sound, notifications &amp; app install).</div>
+&gt; Type a task below and press Enter.
+&gt; Natural deadlines auto-set reminders (e.g. "pick up eggs at 17:30", "deploy site in 3 days", "call mom tomorrow 9am").
+&gt; Tap [@ ▾] to set or edit a date &amp; time manually.
+&gt; Type <span class="code-chip">config</span> and press Enter anytime for Settings (themes, CRT, audio, notifications &amp; install).</div>
       <div class="modal-actions">
         <button type="button" class="cmd-btn active" id="welcomeCloseBtn">[START]</button>
       </div>
     </div>
   </div>
 
-  <!-- Hidden Config Modal (opened by typing "config" + Enter) -->
+  <!-- Hidden Config Modal -->
   <div class="modal-backdrop" id="configModal" role="dialog" aria-modal="true" aria-labelledby="configTitle">
     <div class="modal-box glow-text">
       <div class="modal-title" id="configTitle">
@@ -1090,7 +1091,6 @@
 
   <!-- Main AMOLED App Shell -->
   <main class="app-shell glow-text">
-    <!-- Minimal Header -->
     <header class="top-bar">
       <div class="brand-group">
         <span class="brand-dot" aria-hidden="true"></span>
@@ -1143,17 +1143,16 @@
       <span id="rtcClock">--:--</span>
     </div>
 
-    <!-- Bottom-Docked Command Bar with Integrated Reminder Dropdown -->
+    <!-- Bottom-Docked Command Bar (div instead of form + type="search" prevents Android Chrome password/card/address autofill bar) -->
     <footer class="bottom-dock">
-      <!-- Upward Reminder Menu -->
       <div class="reminder-popover" id="reminderPopover" role="dialog" aria-label="Reminder date and time">
         <div class="popover-header">
           <span>SET REMINDER</span>
           <button type="button" class="cmd-btn small" id="closeReminderPopoverBtn">[X]</button>
         </div>
         <div class="popover-row">
-          <input type="date" id="reminderDate" class="term-date-input" aria-label="Reminder date" />
-          <input type="time" id="reminderTime" class="term-date-input" aria-label="Reminder time" />
+          <input type="date" id="reminderDate" class="term-date-input" aria-label="Reminder date" autocomplete="off" />
+          <input type="time" id="reminderTime" class="term-date-input" aria-label="Reminder time" autocomplete="off" />
           <button type="button" class="cmd-btn small" id="clearReminderBtn">[CLEAR]</button>
         </div>
         <div class="popover-row">
@@ -1164,24 +1163,35 @@
         </div>
       </div>
 
-      <form class="cli-bar" id="taskForm" autocomplete="off">
+      <div class="cli-bar" id="taskBar" role="search">
         <span class="cli-prefix" aria-hidden="true">&gt;</span>
         <div class="cli-input-wrap">
           <input
-            type="text"
+            type="search"
             id="taskInput"
+            name="terminal_cmd_query"
             class="cli-input"
             placeholder="new task or 'config'..."
             aria-label="New task or command"
             maxlength="160"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="sentences"
+            spellcheck="false"
+            enterkeyhint="done"
+            inputmode="text"
+            data-form-type="other"
+            data-lpignore="true"
+            data-1p-ignore="true"
+            data-bwignore="true"
           />
           <div class="cli-cursor-mirror" aria-hidden="true">
             <span class="cli-mirror-text" id="cliMirrorText"></span><span class="block-cursor"></span>
           </div>
         </div>
         <button type="button" class="cmd-btn small" id="reminderMenuBtn" title="Set reminder date & time" aria-haspopup="true" aria-expanded="false">[@ ▾]</button>
-        <button type="submit" class="cmd-btn small" id="addTaskBtn" title="Add task">[↵]</button>
-      </form>
+        <button type="button" class="cmd-btn small" id="addTaskBtn" title="Add task">[↵]</button>
+      </div>
     </footer>
   </main>
 
@@ -1198,6 +1208,16 @@
         return String(n).padStart(2, '0');
       }
 
+      function toLocalISO(d) {
+        return (
+          d.getFullYear() + '-' +
+          pad2(d.getMonth() + 1) + '-' +
+          pad2(d.getDate()) + 'T' +
+          pad2(d.getHours()) + ':' +
+          pad2(d.getMinutes())
+        );
+      }
+
       function parseLocalISO(iso) {
         if (!iso || typeof iso !== 'string') return null;
         const parts = iso.split('T');
@@ -1207,6 +1227,157 @@
         if (dParts.length !== 3 || tParts.length < 2) return null;
         const dt = new Date(dParts[0], dParts[1] - 1, dParts[2], tParts[0], tParts[1], 0, 0);
         return Number.isNaN(dt.getTime()) ? null : dt;
+      }
+
+      // Natural-language date & time parser (English + common shorthand)
+      // Examples: "pick up eggs at 17:30", "deploy site in 3 days", "call mom tomorrow at 9am",
+      // "standup on friday 10:30", "submit report Dec 5 at 2pm", "stretch in 20 min"
+      function parseNaturalReminder(rawText, refNow) {
+        if (!rawText || typeof rawText !== 'string') return null;
+        const text = rawText.trim();
+        if (!text) return null;
+
+        const now = refNow ? new Date(refNow.getTime()) : new Date();
+        let target = null;
+        let hasExplicitTime = false;
+        let parsedHour = null;
+        let parsedMin = 0;
+
+        // 1. Check relative time offsets first: "in 3 days", "in 45 min", "in 2 hours", "in 1 week", "in half an hour"
+        if (/\bin\s+(?:half\s+an\s+hour|30\s*m(?:in(?:s|utes?)?)?)\b/i.test(text)) {
+          target = new Date(now.getTime() + 30 * 60 * 1000);
+          hasExplicitTime = true;
+        } else {
+          const relMatch = text.match(/\bin\s+(\d+)\s*(m|min|mins|minute|minutes|h|hr|hrs|hour|hours|d|day|days|w|wk|wks|week|weeks|mo|month|months)\b/i);
+          if (relMatch) {
+            const amount = parseInt(relMatch[1], 10);
+            const unit = relMatch[2].toLowerCase();
+            if (amount > 0) {
+              if (unit.startsWith('m') && !unit.startsWith('mo')) {
+                target = new Date(now.getTime() + amount * 60 * 1000);
+                hasExplicitTime = true;
+              } else if (unit.startsWith('h')) {
+                target = new Date(now.getTime() + amount * 60 * 60 * 1000);
+                hasExplicitTime = true;
+              } else if (unit.startsWith('d')) {
+                target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + amount, now.getHours(), now.getMinutes(), 0, 0);
+              } else if (unit.startsWith('w')) {
+                target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + amount * 7, 9, 0, 0, 0);
+              } else if (unit.startsWith('mo')) {
+                target = new Date(now.getFullYear(), now.getMonth() + amount, now.getDate(), 9, 0, 0, 0);
+              }
+            }
+          }
+        }
+
+        // 2. Extract explicit clock time if present (e.g., "at 17:30", "17:30", "5:30pm", "5 pm", "17h30", "9am")
+        const timeMatch =
+          text.match(/(?:\b(?:at|by|for|@)\s+)?\b([01]?\d|2[0-3]):([0-5]\d)\s*(am|pm)?\b/i) ||
+          text.match(/(?:\b(?:at|by|for|@)\s+)?\b(1[0-2]|0?[1-9])\s*(am|pm)\b/i) ||
+          text.match(/(?:\b(?:at|by|for|@)\s+)?\b([01]?\d|2[0-3])h([0-5]\d)?\b/i);
+
+        if (timeMatch) {
+          let h = parseInt(timeMatch[1], 10);
+          let m = 0;
+          let mer = null;
+
+          if (timeMatch[0].includes(':')) {
+            m = parseInt(timeMatch[2], 10) || 0;
+            mer = timeMatch[3] ? timeMatch[3].toLowerCase() : null;
+          } else if (/am|pm/i.test(timeMatch[2] || '')) {
+            mer = timeMatch[2].toLowerCase();
+          } else if (/h/i.test(timeMatch[0])) {
+            m = timeMatch[2] ? parseInt(timeMatch[2], 10) : 0;
+          }
+
+          if (mer === 'pm' && h < 12) h += 12;
+          if (mer === 'am' && h === 12) h = 0;
+
+          if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+            parsedHour = h;
+            parsedMin = m;
+            hasExplicitTime = true;
+          }
+        }
+
+        // 3. Check named dates if no relative offset matched
+        if (!target) {
+          if (/\b(?:tomorrow|tmr|tmrw)\b/i.test(text)) {
+            target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9, 0, 0, 0);
+          } else if (/\btonight\b/i.test(text)) {
+            target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 20, 0, 0, 0);
+          } else if (/\btoday\b/i.test(text)) {
+            const defH = now.getHours() < 18 ? 18 : Math.min(23, now.getHours() + 1);
+            target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), defH, 0, 0, 0);
+          } else if (/\bnext\s+week\b/i.test(text)) {
+            target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7, 9, 0, 0, 0);
+          }
+        }
+
+        // 4. Check weekday names (e.g., "friday", "next monday", "on tue")
+        if (!target) {
+          const dayMap = {
+            sun: 0, sunday: 0,
+            mon: 1, monday: 1,
+            tue: 2, tues: 2, tuesday: 2,
+            wed: 3, wednesday: 3,
+            thu: 4, thur: 4, thurs: 4, thursday: 4,
+            fri: 5, friday: 5,
+            sat: 6, saturday: 6
+          };
+          const wdMatch = text.match(/\b(?:(next)\s+)?(?:on\s+|by\s+)?(sunday|sun|monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thur|thu|friday|fri|saturday|sat)\b/i);
+          if (wdMatch) {
+            const isNext = Boolean(wdMatch[1]);
+            const targetDow = dayMap[wdMatch[2].toLowerCase()];
+            let diffDays = (targetDow - now.getDay() + 7) % 7;
+            if (diffDays === 0 || isNext) diffDays += 7;
+            target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffDays, 9, 0, 0, 0);
+          }
+        }
+
+        // 5. Check explicit month + day (e.g., "Dec 5", "December 12", "5 Dec") or ISO date (YYYY-MM-DD)
+        if (!target) {
+          const isoMatch = text.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/);
+          if (isoMatch) {
+            target = new Date(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10) - 1, parseInt(isoMatch[3], 10), 9, 0, 0, 0);
+          } else {
+            const months = {
+              jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2,
+              apr: 3, april: 3, may: 4, jun: 5, june: 5, jul: 6, july: 6,
+              aug: 7, august: 7, sep: 8, sept: 8, september: 8,
+              oct: 9, october: 9, nov: 10, november: 10, dec: 11, december: 11
+            };
+            const mdMatch = text.match(/\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{1,2})(?:st|nd|rd|th)?\b/i);
+            if (mdMatch) {
+              const mIdx = months[mdMatch[1].toLowerCase()];
+              const dayNum = parseInt(mdMatch[2], 10);
+              if (dayNum >= 1 && dayNum <= 31) {
+                let yr = now.getFullYear();
+                const cand = new Date(yr, mIdx, dayNum, 9, 0, 0, 0);
+                if (cand.getTime() < now.getTime() - 86400000) cand.setFullYear(yr + 1);
+                target = cand;
+              }
+            }
+          }
+        }
+
+        // 6. Combine parsed clock time with date (or today/tomorrow if only time was given)
+        if (parsedHour !== null) {
+          if (!target) {
+            target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), parsedHour, parsedMin, 0, 0);
+            if (target.getTime() <= now.getTime()) {
+              target.setDate(target.getDate() + 1);
+            }
+          } else {
+            target.setHours(parsedHour, parsedMin, 0, 0);
+          }
+        }
+
+        if (!target || Number.isNaN(target.getTime())) return null;
+        return {
+          date: target,
+          iso: toLocalISO(target)
+        };
       }
 
       function loadState() {
@@ -1228,7 +1399,6 @@
         } catch (err) {
           // Storage unavailable
         }
-        // Starts completely clean with zero tasks
         return {
           tasks: [],
           theme: 'green',
@@ -1259,6 +1429,7 @@
       let audioCtx = null;
       let deferredInstallPrompt = null;
       let swRegistration = null;
+      let liveAutoReminder = null;
 
       // DOM elements
       const bootScreen = document.getElementById('bootScreen');
@@ -1297,8 +1468,8 @@
       const reminderDate = document.getElementById('reminderDate');
       const reminderTime = document.getElementById('reminderTime');
       const clearReminderBtn = document.getElementById('clearReminderBtn');
-      const taskForm = document.getElementById('taskForm');
       const taskInput = document.getElementById('taskInput');
+      const addTaskBtn = document.getElementById('addTaskBtn');
       const cliMirrorText = document.getElementById('cliMirrorText');
       const confirmModal = document.getElementById('confirmModal');
       const modalTitle = document.getElementById('modalTitle');
@@ -1308,7 +1479,6 @@
 
       let pendingModalConfirm = null;
 
-      // Register Service Worker (GitHub Pages / HTTPS / localhost)
       function registerServiceWorker() {
         if (!('serviceWorker' in navigator)) return;
         const proto = window.location.protocol;
@@ -1318,12 +1488,8 @@
         try {
           navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function (reg) {
             swRegistration = reg;
-          }).catch(function () {
-            // Ignore when running standalone without sw.js
-          });
-        } catch (e) {
-          // Ignore
-        }
+          }).catch(function () {});
+        } catch (e) {}
       }
 
       window.addEventListener('beforeinstallprompt', function (e) {
@@ -1340,7 +1506,6 @@
         setStatus('INSTALLED AS STANDALONE APP');
       });
 
-      // Retro synthesized Web Audio beeps
       function playTone(freq, duration, type, volume) {
         if (!state.sound) return;
         try {
@@ -1358,9 +1523,7 @@
           gain.connect(audioCtx.destination);
           osc.start();
           osc.stop(audioCtx.currentTime + duration);
-        } catch (e) {
-          // Audio blocked
-        }
+        } catch (e) {}
       }
 
       function playAddSound() {
@@ -1385,12 +1548,18 @@
       }
 
       let toastTimeout = null;
-      function setStatus(msg) {
+      function setStatus(msg, isNlpPreview) {
         statusToast.textContent = msg;
+        statusToast.classList.toggle('nlp-active', Boolean(isNlpPreview));
         if (toastTimeout) clearTimeout(toastTimeout);
-        toastTimeout = setTimeout(() => {
-          statusToast.textContent = 'READY // TYPE "config" FOR OPTIONS';
-        }, 4200);
+        if (!isNlpPreview) {
+          toastTimeout = setTimeout(() => {
+            if (!liveAutoReminder) {
+              statusToast.textContent = 'READY // TYPE "config" FOR OPTIONS';
+              statusToast.classList.remove('nlp-active');
+            }
+          }, 4200);
+        }
       }
 
       function applyPreferences() {
@@ -1500,9 +1669,7 @@
             try { window.focus(); } catch (e) {}
             notif.close();
           };
-        } catch (e) {
-          // Mobile browsers require ServiceWorkerRegistration.showNotification
-        }
+        } catch (e) {}
       }
 
       function scheduleReminderTimers() {
@@ -1522,7 +1689,6 @@
         });
       }
 
-      // Boot animation
       function clearBootTimers() {
         bootTimers.forEach(t => clearTimeout(t));
         bootTimers = [];
@@ -1548,7 +1714,7 @@
         const lines = [
           'CRT-80 ROM BIOS (C) 1984-2026 TASK-OS',
           'AMOLED BLACK BUFFER ............... OK',
-          'MEMORY CHECK ...................... 640K OK',
+          'NLP TIME PARSER ................... OK',
           'LOCAL STORAGE ..................... ' + state.tasks.length + ' RECORD(S)',
           'RTC CLOCK SYNC .................... OK',
           'TERMINAL READY.'
@@ -1572,7 +1738,6 @@
         bootTimers.push(setTimeout(finishBoot, 1550));
       }
 
-      // Date / time helpers
       function formatDateTimeShort(d) {
         return (
           pad2(d.getMonth() + 1) + '/' +
@@ -1639,9 +1804,41 @@
           const shortLabel = t || d.slice(5);
           reminderMenuBtn.textContent = '[@ ' + shortLabel + ' ▾]';
           reminderMenuBtn.classList.add('active');
-        } else {
-          reminderMenuBtn.textContent = '[@ ▾]';
-          reminderMenuBtn.classList.remove('active');
+          return;
+        }
+        if (liveAutoReminder) {
+          const dt = liveAutoReminder.date;
+          const now = new Date();
+          const sameDay =
+            dt.getFullYear() === now.getFullYear() &&
+            dt.getMonth() === now.getMonth() &&
+            dt.getDate() === now.getDate();
+          const label = sameDay
+            ? pad2(dt.getHours()) + ':' + pad2(dt.getMinutes())
+            : pad2(dt.getMonth() + 1) + '/' + pad2(dt.getDate());
+          reminderMenuBtn.textContent = '[@ ' + label + ' ▾]';
+          reminderMenuBtn.classList.add('active');
+          return;
+        }
+        reminderMenuBtn.textContent = '[@ ▾]';
+        reminderMenuBtn.classList.remove('active');
+      }
+
+      function updateLiveNaturalReminder() {
+        const hasManual = Boolean(reminderDate.value || reminderTime.value);
+        if (hasManual) {
+          liveAutoReminder = null;
+          updateReminderMenuButtonLabel();
+          return;
+        }
+        const parsed = parseNaturalReminder(taskInput.value);
+        liveAutoReminder = parsed;
+        updateReminderMenuButtonLabel();
+        if (parsed) {
+          setStatus('AUTO-REMINDER: ' + formatDateTimeShort(parsed.date), true);
+        } else if (statusToast.classList.contains('nlp-active')) {
+          statusToast.textContent = 'READY // TYPE "config" FOR OPTIONS';
+          statusToast.classList.remove('nlp-active');
         }
       }
 
@@ -1808,11 +2005,11 @@
             const tVal = split[1] ? split[1].slice(0, 5) : '';
             editHtml =
               '<div class="task-edit-panel">' +
-                '<input type="text" class="edit-text-input" data-edit-title="' + task.id + '" value="' + escapeHtml(task.title) + '" maxlength="160" aria-label="Edit task title" />' +
+                '<input type="search" class="edit-text-input" data-edit-title="' + task.id + '" value="' + escapeHtml(task.title) + '" maxlength="160" aria-label="Edit task title" autocomplete="off" autocorrect="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore="true" />' +
                 '<div class="edit-row">' +
                   '<div class="popover-row">' +
-                    '<input type="date" class="term-date-input" data-edit-date="' + task.id + '" value="' + escapeHtml(dVal) + '" aria-label="Edit reminder date" />' +
-                    '<input type="time" class="term-date-input" data-edit-time="' + task.id + '" value="' + escapeHtml(tVal) + '" aria-label="Edit reminder time" />' +
+                    '<input type="date" class="term-date-input" data-edit-date="' + task.id + '" value="' + escapeHtml(dVal) + '" aria-label="Edit reminder date" autocomplete="off" />' +
+                    '<input type="time" class="term-date-input" data-edit-time="' + task.id + '" value="' + escapeHtml(tVal) + '" aria-label="Edit reminder time" autocomplete="off" />' +
                     '<button type="button" class="cmd-btn small" data-action="clear-edit-date" data-id="' + task.id + '">[CLEAR]</button>' +
                   '</div>' +
                   '<div class="popover-row">' +
@@ -1854,7 +2051,6 @@
         });
       }
 
-      // Close all dropdowns
       function closeAllDropdowns() {
         filterMenu.classList.remove('open');
         filterMenuBtn.setAttribute('aria-expanded', 'false');
@@ -1866,7 +2062,6 @@
         }
       }
 
-      // Open/close Config modal
       function openConfigModal() {
         closeAllDropdowns();
         applyPreferences();
@@ -1901,29 +2096,42 @@
         pendingModalConfirm = null;
       }
 
-      // Add task OR handle hidden "config" command
-      function handleCommandSubmit(rawText, dateStr, timeStr) {
-        const cleanTitle = rawText.trim();
+      function handleCommandSubmit() {
+        const cleanTitle = taskInput.value.trim();
         if (!cleanTitle) return;
 
-        // Hidden "config" command
         const lower = cleanTitle.toLowerCase();
         if (lower === 'config' || lower === '/config' || lower === 'settings') {
           playClickSound();
+          taskInput.value = '';
+          liveAutoReminder = null;
+          syncCursorMirror();
+          updateReminderMenuButtonLabel();
           openConfigModal();
           setStatus('OPENING SYSTEM CONFIG');
           return;
         }
 
+        const dateStr = reminderDate.value;
+        const timeStr = reminderTime.value;
         let reminderISO = null;
+        let autoDetected = false;
+
         if (dateStr || timeStr) {
           const now = new Date();
           const finalDate = dateStr || (now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate()));
           const finalTime = timeStr || '09:00';
           reminderISO = finalDate + 'T' + finalTime;
-          if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
-            requestNotificationPermission(true);
+        } else {
+          const nlp = parseNaturalReminder(cleanTitle);
+          if (nlp) {
+            reminderISO = nlp.iso;
+            autoDetected = true;
           }
+        }
+
+        if (reminderISO && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+          requestNotificationPermission(true);
         }
 
         const newTask = {
@@ -1939,12 +2147,28 @@
         state.tasks.unshift(newTask);
         typingTaskId = newTask.id;
         if (state.filter === 'completed') state.filter = 'all';
+
+        taskInput.value = '';
+        reminderDate.value = '';
+        reminderTime.value = '';
+        liveAutoReminder = null;
+        syncCursorMirror();
+        updateReminderMenuButtonLabel();
+        reminderPopover.classList.remove('open');
+        reminderMenuBtn.setAttribute('aria-expanded', 'false');
+
         saveState();
         scheduleReminderTimers();
         playAddSound();
         renderTasks();
         checkRemindersAndClock();
-        setStatus(reminderISO ? 'TASK ADDED // REMINDER ARMED' : 'TASK ADDED');
+
+        if (autoDetected && reminderISO) {
+          const dt = parseLocalISO(reminderISO);
+          setStatus('TASK ADDED // AUTO-REMINDER ' + (dt ? formatDateTimeShort(dt) : ''));
+        } else {
+          setStatus(reminderISO ? 'TASK ADDED // REMINDER ARMED' : 'TASK ADDED');
+        }
       }
 
       function toggleTask(id) {
@@ -2040,9 +2264,13 @@
           const finalD = dVal || (now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate()));
           const finalT = tVal || '09:00';
           newISO = finalD + 'T' + finalT;
-          if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
-            requestNotificationPermission(true);
-          }
+        } else {
+          const nlp = parseNaturalReminder(newTitle);
+          if (nlp) newISO = nlp.iso;
+        }
+
+        if (newISO && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+          requestNotificationPermission(true);
         }
 
         if (newISO !== task.reminderISO) {
@@ -2065,22 +2293,25 @@
       }
 
       // Event listeners
-      taskInput.addEventListener('input', syncCursorMirror);
-      taskInput.addEventListener('focus', syncCursorMirror);
-
-      taskForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        handleCommandSubmit(taskInput.value, reminderDate.value, reminderTime.value);
-        taskInput.value = '';
-        reminderDate.value = '';
-        reminderTime.value = '';
-        updateReminderMenuButtonLabel();
-        reminderPopover.classList.remove('open');
-        reminderMenuBtn.setAttribute('aria-expanded', 'false');
+      taskInput.addEventListener('input', function () {
         syncCursorMirror();
+        updateLiveNaturalReminder();
       });
 
-      // Top filter dropdown
+      taskInput.addEventListener('focus', syncCursorMirror);
+
+      taskInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleCommandSubmit();
+        }
+      });
+
+      addTaskBtn.addEventListener('click', function () {
+        handleCommandSubmit();
+        taskInput.focus();
+      });
+
       filterMenuBtn.addEventListener('click', function (e) {
         e.stopPropagation();
         playClickSound();
@@ -2121,7 +2352,6 @@
         );
       });
 
-      // Bottom reminder popover
       reminderMenuBtn.addEventListener('click', function (e) {
         e.stopPropagation();
         playClickSound();
@@ -2136,13 +2366,13 @@
         taskInput.focus();
       });
 
-      reminderDate.addEventListener('change', updateReminderMenuButtonLabel);
-      reminderTime.addEventListener('change', updateReminderMenuButtonLabel);
+      reminderDate.addEventListener('change', updateLiveNaturalReminder);
+      reminderTime.addEventListener('change', updateLiveNaturalReminder);
 
       clearReminderBtn.addEventListener('click', function () {
         reminderDate.value = '';
         reminderTime.value = '';
-        updateReminderMenuButtonLabel();
+        updateLiveNaturalReminder();
         playClickSound();
       });
 
@@ -2163,7 +2393,7 @@
           }
           reminderDate.value = target.getFullYear() + '-' + pad2(target.getMonth() + 1) + '-' + pad2(target.getDate());
           reminderTime.value = pad2(target.getHours()) + ':' + pad2(target.getMinutes());
-          updateReminderMenuButtonLabel();
+          updateLiveNaturalReminder();
           reminderPopover.classList.remove('open');
           reminderMenuBtn.setAttribute('aria-expanded', 'false');
           playClickSound();
@@ -2172,7 +2402,6 @@
         });
       });
 
-      // Delegated task list events
       taskList.addEventListener('click', function (e) {
         const btn = e.target.closest('button[data-action]');
         if (!btn) return;
@@ -2222,7 +2451,6 @@
         }
       });
 
-      // Alert banner
       alertCompleteBtn.addEventListener('click', function () {
         if (activeAlertTaskId) toggleTask(activeAlertTaskId);
       });
@@ -2239,7 +2467,6 @@
         }
       });
 
-      // Welcome modal
       welcomeCloseBtn.addEventListener('click', function () {
         state.welcomed = true;
         saveState();
@@ -2248,7 +2475,6 @@
         taskInput.focus();
       });
 
-      // Config modal controls
       themeSelect.addEventListener('change', function () {
         state.theme = themeSelect.value;
         playClickSound();
@@ -2307,7 +2533,6 @@
         if (e.target === configModal) closeConfigModal();
       });
 
-      // Confirm modal
       modalCancelBtn.addEventListener('click', closeConfirmModal);
       modalConfirmBtn.addEventListener('click', function () {
         if (typeof pendingModalConfirm === 'function') pendingModalConfirm();
@@ -2317,7 +2542,6 @@
         if (e.target === confirmModal) closeConfirmModal();
       });
 
-      // Close dropdowns on outside click
       document.addEventListener('click', function (e) {
         if (!e.target.closest('.dropdown-wrap') && !e.target.closest('.reminder-popover') && e.target !== reminderMenuBtn) {
           closeAllDropdowns();
