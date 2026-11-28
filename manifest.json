@@ -1,13 +1,13 @@
 {
-  "name": "TASK-OS // CRT Task Terminal",
+  "name": "TASK-OS",
   "short_name": "TASK-OS",
-  "description": "Minimalist retro CRT command-line task manager with reminders and phosphor themes.",
-  "start_url": "./index.html",
+  "description": "Minimalist AMOLED retro CRT command-line task manager.",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#030704",
-  "theme_color": "#060e08",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "icons": [
     {
       "src": "./icon.svg",
