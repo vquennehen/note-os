@@ -1,0 +1,2204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TASK-OS // CRT Task Terminal</title>
+
+  <!-- PWA & Mobile App Metadata -->
+  <meta name="application-name" content="TASK-OS" />
+  <meta name="description" content="Minimalist retro CRT command-line task manager with reminders and phosphor themes." />
+  <meta name="theme-color" content="#060e08" id="themeColorMeta" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TASK-OS" />
+
+  <!-- Inline Retro CRT SVG Icon & Apple Touch Icon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='64' fill='%23060e08'/%3E%3Crect x='24' y='24' width='464' height='464' rx='44' fill='none' stroke='%2339ff6c' stroke-width='16'/%3E%3Ctext x='68' y='290' font-family='monospace' font-size='180' font-weight='bold' fill='%2339ff6c'%3E%3E_%3C/text%3E%3Crect x='68' y='356' width='376' height='24' fill='%231d8a3a'/%3E%3Crect x='68' y='356' width='220' height='24' fill='%2339ff6c'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23060e08'/%3E%3Crect x='24' y='24' width='464' height='464' rx='44' fill='none' stroke='%2339ff6c' stroke-width='18'/%3E%3Ctext x='68' y='290' font-family='monospace' font-size='180' font-weight='bold' fill='%2339ff6c'%3E%3E_%3C/text%3E%3Crect x='68' y='356' width='376' height='24' fill='%231d8a3a'/%3E%3Crect x='68' y='356' width='220' height='24' fill='%2339ff6c'/%3E%3C/svg%3E" />
+
+  <!-- Inline Web App Manifest -->
+  <link rel="manifest" id="pwaManifestLink" href="./manifest.json" />
+
+  <style>
+    :root {
+      --bg-outer: #030704;
+      --bg-screen: #060e08;
+      --bg-surface: #0a180d;
+      --bg-surface-hover: #0f2414;
+      --fg: #39ff6c;
+      --fg-bright: #9bffb5;
+      --fg-dim: #1d8a3a;
+      --fg-muted: #145c27;
+      --border: #1f7a38;
+      --border-bright: #39ff6c;
+      --alert: #ff5555;
+      --alert-bg: rgba(255, 85, 85, 0.14);
+      --warn: #ffd166;
+      --glow: 0 0 8px rgba(57, 255, 108, 0.42);
+      --glow-strong: 0 0 14px rgba(57, 255, 108, 0.65);
+      --scanline-opacity: 0.16;
+      --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'Fira Code', 'Cascadia Mono', 'SFMono-Regular', 'Consolas', 'Liberation Mono', 'Courier New', monospace;
+    }
+
+    body[data-theme="amber"] {
+      --bg-outer: #080502;
+      --bg-screen: #0e0904;
+      --bg-surface: #191107;
+      --bg-surface-hover: #24190a;
+      --fg: #ffb000;
+      --fg-bright: #ffe08a;
+      --fg-dim: #9e6b00;
+      --fg-muted: #664500;
+      --border: #8a5d00;
+      --border-bright: #ffb000;
+      --alert: #ff5544;
+      --alert-bg: rgba(255, 85, 68, 0.15);
+      --warn: #ffe08a;
+      --glow: 0 0 8px rgba(255, 176, 0, 0.42);
+      --glow-strong: 0 0 14px rgba(255, 176, 0, 0.68);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-outer);
+      color: var(--fg);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      padding: 18px 14px 32px;
+      position: relative;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Subtle CRT effects */
+    .crt-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 900;
+      transition: opacity 0.3s ease;
+    }
+
+    body[data-crt="off"] .crt-overlay {
+      opacity: 0;
+    }
+
+    .crt-scanlines {
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, var(--scanline-opacity)) 3px,
+        rgba(0, 0, 0, var(--scanline-opacity)) 4px
+      );
+    }
+
+    .crt-vignette {
+      background: radial-gradient(
+        ellipse at center,
+        rgba(0, 0, 0, 0) 58%,
+        rgba(0, 0, 0, 0.48) 100%
+      );
+    }
+
+    .crt-flicker {
+      animation: crtFlicker 9s infinite;
+      background: rgba(255, 255, 255, 0.012);
+    }
+
+    @keyframes crtFlicker {
+      0%, 96%, 100% { opacity: 0.01; }
+      97% { opacity: 0.04; }
+      98% { opacity: 0.015; }
+      99% { opacity: 0.035; }
+    }
+
+    /* Main terminal monitor bezel */
+    .terminal-shell {
+      width: 100%;
+      max-width: 860px;
+      background: var(--bg-screen);
+      border: 1px solid var(--border);
+      box-shadow:
+        0 0 0 1px rgba(0, 0, 0, 0.9),
+        0 0 36px rgba(0, 0, 0, 0.85),
+        inset 0 0 42px rgba(0, 0, 0, 0.65);
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100vh - 50px);
+    }
+
+    body[data-crt="on"] .glow-text {
+      text-shadow: var(--glow);
+    }
+
+    /* Boot screen overlay */
+    .boot-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-outer);
+      z-index: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    .boot-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .boot-box {
+      width: 100%;
+      max-width: 640px;
+      background: var(--bg-screen);
+      border: 1px solid var(--border);
+      padding: 22px 20px;
+      box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.7), var(--glow);
+    }
+
+    .boot-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: var(--fg-bright);
+    }
+
+    .boot-log {
+      min-height: 168px;
+      font-size: 13px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .boot-line {
+      opacity: 0;
+      transform: translateY(3px);
+      animation: lineFadeIn 0.14s ease forwards;
+    }
+
+    @keyframes lineFadeIn {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .boot-footer {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--fg-dim);
+    }
+
+    /* ASCII Header */
+    .term-header {
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px 12px;
+      background: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-screen) 100%);
+    }
+
+    .term-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--fg-bright);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background: var(--fg);
+      box-shadow: var(--glow);
+      animation: pulseDot 2.2s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .rtc-clock {
+      font-size: 12px;
+      color: var(--fg-dim);
+      letter-spacing: 0.04em;
+    }
+
+    .term-controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .progress-readout {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .progress-counter {
+      color: var(--fg-bright);
+      font-weight: 600;
+    }
+
+    .progress-ascii {
+      color: var(--fg);
+      letter-spacing: 0.05em;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Terminal buttons */
+    .cmd-btn {
+      background: transparent;
+      color: var(--fg);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 5px 9px;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .cmd-btn:hover,
+    .cmd-btn:focus-visible {
+      background: var(--fg);
+      color: var(--bg-screen);
+      border-color: var(--fg);
+      outline: none;
+      box-shadow: var(--glow);
+    }
+
+    .cmd-btn:active {
+      transform: translateY(1px);
+    }
+
+    .cmd-btn.active {
+      background: var(--fg);
+      color: var(--bg-screen);
+      border-color: var(--fg);
+      font-weight: 600;
+    }
+
+    .cmd-btn.danger {
+      border-color: rgba(255, 85, 85, 0.55);
+      color: var(--alert);
+    }
+
+    .cmd-btn.danger:hover,
+    .cmd-btn.danger:focus-visible {
+      background: var(--alert);
+      color: #0b0505;
+      border-color: var(--alert);
+      box-shadow: 0 0 10px rgba(255, 85, 85, 0.5);
+    }
+
+    .cmd-btn.small {
+      font-size: 11px;
+      padding: 3px 7px;
+    }
+
+    /* Active reminder alert banner */
+    .alert-banner {
+      display: none;
+      border-bottom: 1px solid var(--alert);
+      background: var(--alert-bg);
+      padding: 11px 18px;
+      color: #ff9c9c;
+      animation: alertPulse 1.3s ease-in-out infinite;
+    }
+
+    .alert-banner.visible {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    @keyframes alertPulse {
+      0%, 100% { background: rgba(255, 85, 85, 0.18); }
+      50% { background: rgba(255, 85, 85, 0.07); }
+    }
+
+    .alert-banner-msg {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .alert-blink {
+      color: var(--alert);
+      animation: blinkHard 0.85s steps(2, start) infinite;
+    }
+
+    @keyframes blinkHard {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.15; }
+    }
+
+    .alert-banner-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Main content area */
+    .term-body {
+      padding: 18px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Command input box */
+    .cli-panel {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      padding: 12px 14px;
+      position: relative;
+    }
+
+    .cli-panel::before {
+      content: "┌─ COMMAND INPUT ";
+      position: absolute;
+      top: -10px;
+      left: 10px;
+      background: var(--bg-screen);
+      padding: 0 6px;
+      font-size: 11px;
+      color: var(--fg-dim);
+      letter-spacing: 0.05em;
+    }
+
+    .cli-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cli-prompt-prefix {
+      color: var(--fg-bright);
+      font-weight: 600;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .cli-input-wrap {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .cli-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--fg-bright);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      outline: none;
+      caret-color: transparent;
+      padding: 4px 0;
+    }
+
+    .cli-input::placeholder {
+      color: var(--fg-muted);
+    }
+
+    .cli-input:placeholder-shown {
+      padding-left: 14px;
+    }
+
+    /* Block cursor mirror */
+    .cli-cursor-mirror {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      white-space: pre;
+      font-size: 14px;
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    .cli-mirror-text {
+      visibility: hidden;
+      white-space: pre;
+    }
+
+    .block-cursor {
+      display: inline-block;
+      width: 9px;
+      height: 17px;
+      background: var(--fg);
+      box-shadow: var(--glow);
+      animation: cursorBlink 1s steps(2, start) infinite;
+      flex-shrink: 0;
+    }
+
+    .cli-input:not(:focus) + .cli-cursor-mirror .block-cursor {
+      opacity: 0.35;
+      animation: none;
+    }
+
+    @keyframes cursorBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    /* Reminder controls inside CLI panel */
+    .cli-sub-row {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .reminder-inputs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .field-label {
+      font-size: 11px;
+      color: var(--fg-dim);
+      text-transform: uppercase;
+    }
+
+    .term-date-input {
+      background: var(--bg-screen);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 4px 7px;
+      outline: none;
+      color-scheme: dark;
+    }
+
+    .term-date-input:focus {
+      border-color: var(--fg);
+      box-shadow: var(--glow);
+    }
+
+    .quick-presets {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    /* Filter bar */
+    .filter-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 10px;
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Task list */
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .empty-state {
+      border: 1px dashed var(--border);
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--fg-dim);
+      font-size: 13px;
+      line-height: 1.8;
+      white-space: pre-line;
+    }
+
+    .task-item {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      padding: 10px 12px;
+      transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.25s ease, transform 0.25s ease;
+      position: relative;
+    }
+
+    .task-item:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--fg-dim);
+    }
+
+    .task-item.is-overdue {
+      border-color: var(--alert);
+      box-shadow: inset 3px 0 0 var(--alert);
+    }
+
+    .task-item.is-alerting {
+      border-color: var(--alert);
+      background: var(--alert-bg);
+      box-shadow: 0 0 12px rgba(255, 85, 85, 0.28), inset 3px 0 0 var(--alert);
+    }
+
+    .task-item.is-completed {
+      border-style: dashed;
+      border-color: var(--fg-muted);
+      background: rgba(0, 0, 0, 0.22);
+      opacity: 0.72;
+    }
+
+    .task-item.is-removing {
+      opacity: 0;
+      transform: translateX(14px);
+    }
+
+    .task-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .task-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-check-btn {
+      background: transparent;
+      border: none;
+      color: var(--fg);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1.5;
+      flex-shrink: 0;
+      transition: transform 0.1s ease, color 0.15s ease;
+    }
+
+    .task-check-btn:hover {
+      color: var(--fg-bright);
+      text-shadow: var(--glow-strong);
+      transform: scale(1.06);
+    }
+
+    .task-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-title-wrap {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      word-break: break-word;
+    }
+
+    .task-title {
+      color: var(--fg-bright);
+      font-size: 14px;
+      position: relative;
+    }
+
+    .task-item.is-completed .task-title {
+      color: var(--fg-dim);
+      text-decoration: line-through;
+      text-decoration-thickness: 1.5px;
+    }
+
+    /* Animated strikethrough sweep during completion */
+    .task-item.is-completing .task-title::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 52%;
+      height: 2px;
+      width: 100%;
+      background: var(--fg);
+      box-shadow: var(--glow);
+      transform-origin: left center;
+      animation: strikeSweep 0.42s ease forwards;
+    }
+
+    @keyframes strikeSweep {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+
+    .completing-bar {
+      display: inline-block;
+      margin-left: 8px;
+      font-size: 12px;
+      color: var(--fg);
+      letter-spacing: 0.04em;
+    }
+
+    .task-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--fg-dim);
+    }
+
+    .status-badge {
+      padding: 1px 6px;
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .status-badge.scheduled {
+      color: var(--fg);
+      border-color: var(--border);
+    }
+
+    .status-badge.today {
+      color: var(--warn);
+      border-color: var(--warn);
+    }
+
+    .status-badge.overdue {
+      color: #ff8e8e;
+      border-color: var(--alert);
+      background: rgba(255, 85, 85, 0.14);
+    }
+
+    .status-badge.done {
+      color: var(--fg-muted);
+      border-color: var(--fg-muted);
+    }
+
+    .task-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    /* Inline edit panel */
+    .task-edit-panel {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .edit-text-input {
+      width: 100%;
+      background: var(--bg-screen);
+      color: var(--fg-bright);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 6px 8px;
+      outline: none;
+    }
+
+    .edit-text-input:focus {
+      border-color: var(--fg);
+      box-shadow: var(--glow);
+    }
+
+    .edit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Footer */
+    .term-footer {
+      border-top: 1px solid var(--border);
+      padding: 10px 18px;
+      font-size: 11px;
+      color: var(--fg-dim);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--bg-surface);
+    }
+
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .status-toast {
+      color: var(--fg-bright);
+      min-height: 16px;
+    }
+
+    /* In-page modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 850;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      background: var(--bg-screen);
+      border: 1px solid var(--fg);
+      padding: 18px;
+      box-shadow: var(--glow-strong);
+    }
+
+    .modal-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--fg-bright);
+      margin-bottom: 10px;
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 6px;
+    }
+
+    .modal-body {
+      font-size: 13px;
+      color: var(--fg);
+      margin-bottom: 16px;
+      line-height: 1.6;
+      white-space: pre-line;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 8px;
+      }
+      .term-header, .term-body, .term-footer {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+      .task-row {
+        flex-direction: column;
+      }
+      .task-actions {
+        width: 100%;
+        justify-content: flex-end;
+      }
+      .cli-input-row {
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+<body data-theme="green" data-crt="on">
+  <!-- Subtle CRT overlays -->
+  <div class="crt-overlay crt-scanlines" aria-hidden="true"></div>
+  <div class="crt-overlay crt-vignette" aria-hidden="true"></div>
+  <div class="crt-overlay crt-flicker" aria-hidden="true"></div>
+
+  <!-- BIOS / DOS Boot Sequence -->
+  <div class="boot-screen" id="bootScreen" role="dialog" aria-label="System boot sequence">
+    <div class="boot-box glow-text">
+      <div class="boot-header">
+        <span>TASK-OS BIOS v1.06 // CRT-80</span>
+        <span id="bootMemCounter">MEM: 000K</span>
+      </div>
+      <div class="boot-log" id="bootLog"></div>
+      <div class="boot-footer">
+        <span>PRESS [ESC] OR [ENTER] TO SKIP</span>
+        <button type="button" class="cmd-btn" id="skipBootBtn">[SKIP BOOT]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-page Confirmation / Info Modal -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box glow-text">
+      <div class="modal-title" id="modalTitle">SYSTEM CONFIRMATION</div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-actions">
+        <button type="button" class="cmd-btn" id="modalCancelBtn">[CANCEL]</button>
+        <button type="button" class="cmd-btn danger" id="modalConfirmBtn">[CONFIRM]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main CRT Terminal Shell -->
+  <main class="terminal-shell glow-text">
+    <header class="term-header">
+      <div class="term-top-row">
+        <div class="brand-title">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>TASK-OS // CRT TASK TERMINAL</span>
+        </div>
+        <div class="rtc-clock" id="rtcClock">----/--/-- --:--:--</div>
+      </div>
+
+      <div class="term-controls-row">
+        <div class="progress-readout">
+          <span class="progress-counter" id="progressCounter">[0/0 COMPLETED]</span>
+          <span class="progress-ascii" id="progressBar">[░░░░░░░░░░] 0%</span>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="cmd-btn" id="themeToggleBtn" title="Switch phosphor color">[PHOSPHOR: GREEN]</button>
+          <button type="button" class="cmd-btn" id="crtToggleBtn" title="Toggle CRT screen effects">[CRT: ON]</button>
+          <button type="button" class="cmd-btn" id="soundToggleBtn" title="Toggle retro terminal audio">[SFX: ON]</button>
+          <button type="button" class="cmd-btn" id="notifToggleBtn" title="Request phone and browser reminder notifications">[NOTIF: OFF]</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Blinking Reminder Alert Banner -->
+    <section class="alert-banner" id="alertBanner" aria-live="assertive">
+      <div class="alert-banner-msg">
+        <span class="alert-blink">[!] ALERT:</span>
+        <span id="alertBannerText"></span>
+      </div>
+      <div class="alert-banner-actions">
+        <button type="button" class="cmd-btn small" id="alertCompleteBtn">[COMPLETE]</button>
+        <button type="button" class="cmd-btn small danger" id="alertDismissBtn">[DISMISS]</button>
+      </div>
+    </section>
+
+    <section class="term-body">
+      <!-- Command-line Task Entry -->
+      <form class="cli-panel" id="taskForm" autocomplete="off">
+        <div class="cli-input-row">
+          <span class="cli-prompt-prefix" aria-hidden="true">&gt;</span>
+          <div class="cli-input-wrap">
+            <input
+              type="text"
+              id="taskInput"
+              class="cli-input"
+              placeholder="type a new task and press Enter..."
+              aria-label="New task"
+              maxlength="160"
+            />
+            <div class="cli-cursor-mirror" aria-hidden="true">
+              <span class="cli-mirror-text" id="cliMirrorText"></span><span class="block-cursor"></span>
+            </div>
+          </div>
+          <button type="submit" class="cmd-btn" id="addTaskBtn">[+ EXEC]</button>
+        </div>
+
+        <div class="cli-sub-row">
+          <div class="reminder-inputs">
+            <span class="field-label">REMINDER:</span>
+            <input type="date" id="reminderDate" class="term-date-input" aria-label="Reminder date" />
+            <input type="time" id="reminderTime" class="term-date-input" aria-label="Reminder time" />
+            <button type="button" class="cmd-btn small" id="clearReminderBtn" title="Clear date and time">[CLEAR]</button>
+          </div>
+          <div class="quick-presets">
+            <span class="field-label">PRESETS:</span>
+            <button type="button" class="cmd-btn small" data-preset="1min">[+1 MIN]</button>
+            <button type="button" class="cmd-btn small" data-preset="today18">[TODAY 18:00]</button>
+            <button type="button" class="cmd-btn small" data-preset="tomorrow09">[TOMORROW 09:00]</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Filters -->
+      <div class="filter-bar">
+        <div class="filter-tabs" role="tablist" aria-label="Task filters">
+          <button type="button" class="cmd-btn active" data-filter="all" role="tab" aria-selected="true" id="filterAllBtn">ALL (0)</button>
+          <button type="button" class="cmd-btn" data-filter="pending" role="tab" aria-selected="false" id="filterPendingBtn">PENDING (0)</button>
+          <button type="button" class="cmd-btn" data-filter="completed" role="tab" aria-selected="false" id="filterCompletedBtn">COMPLETED (0)</button>
+        </div>
+        <div class="filter-meta">
+          <button type="button" class="cmd-btn small danger" id="clearCompletedBtn">[CLEAR COMPLETED]</button>
+        </div>
+      </div>
+
+      <!-- Task List -->
+      <ul class="task-list" id="taskList" aria-label="Task list"></ul>
+    </section>
+
+    <footer class="term-footer">
+      <div class="status-toast" id="statusToast">SYSTEM READY // AWAITING COMMAND</div>
+      <div class="footer-actions">
+        <button type="button" class="cmd-btn small" id="installAppBtn" title="Install as standalone app">[INSTALL APP]</button>
+        <button type="button" class="cmd-btn small" id="rebootBtn">[REBOOT]</button>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'task_os_crt_state_v2';
+      const NOTIF_ICON =
+        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='18' fill='%23060e08'/%3E%3Crect x='8' y='8' width='112' height='112' rx='12' fill='none' stroke='%2339ff6c' stroke-width='6'/%3E%3Ctext x='22' y='78' font-family='monospace' font-size='48' font-weight='bold' fill='%2339ff6c'%3E%3E_%3C/text%3E%3C/svg%3E";
+
+      function buildDefaultTasks() {
+        const now = new Date();
+        const inTwoHours = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+        const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9, 30, 0);
+        return [
+          {
+            id: 't_seed_1',
+            title: 'Review daily priorities in the terminal',
+            completed: true,
+            reminderISO: null,
+            alertDismissed: false,
+            notified: false,
+            createdAt: now.getTime() - 7200000
+          },
+          {
+            id: 't_seed_2',
+            title: 'Send project status update before deadline',
+            completed: false,
+            reminderISO: toLocalISO(inTwoHours),
+            alertDismissed: false,
+            notified: false,
+            createdAt: now.getTime() - 3600000
+          },
+          {
+            id: 't_seed_3',
+            title: 'Run weekly backup of local workspace files',
+            completed: false,
+            reminderISO: toLocalISO(tomorrow),
+            alertDismissed: false,
+            notified: false,
+            createdAt: now.getTime() - 1800000
+          }
+        ];
+      }
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function toLocalISO(d) {
+        return (
+          d.getFullYear() + '-' +
+          pad2(d.getMonth() + 1) + '-' +
+          pad2(d.getDate()) + 'T' +
+          pad2(d.getHours()) + ':' +
+          pad2(d.getMinutes())
+        );
+      }
+
+      function parseLocalISO(iso) {
+        if (!iso || typeof iso !== 'string') return null;
+        const parts = iso.split('T');
+        if (parts.length !== 2) return null;
+        const dParts = parts[0].split('-').map(Number);
+        const tParts = parts[1].split(':').map(Number);
+        if (dParts.length !== 3 || tParts.length < 2) return null;
+        const dt = new Date(dParts[0], dParts[1] - 1, dParts[2], tParts[0], tParts[1], 0, 0);
+        return Number.isNaN(dt.getTime()) ? null : dt;
+      }
+
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.tasks)) {
+              return {
+                tasks: parsed.tasks,
+                theme: parsed.theme === 'amber' ? 'amber' : 'green',
+                crt: parsed.crt === false ? false : true,
+                sound: parsed.sound === false ? false : true,
+                filter: ['all', 'pending', 'completed'].includes(parsed.filter) ? parsed.filter : 'all'
+              };
+            }
+          }
+        } catch (err) {
+          // Storage unavailable
+        }
+        return {
+          tasks: buildDefaultTasks(),
+          theme: 'green',
+          crt: true,
+          sound: true,
+          filter: 'all'
+        };
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            tasks: state.tasks,
+            theme: state.theme,
+            crt: state.crt,
+            sound: state.sound,
+            filter: state.filter
+          }));
+        } catch (err) {
+          // Ignore storage write errors
+        }
+      }
+
+      const state = loadState();
+      let editingId = null;
+      let completingIds = new Set();
+      let typingTaskId = null;
+      let activeAlertTaskId = null;
+      let bootTimers = [];
+      let reminderTimers = [];
+      let tickInterval = null;
+      let audioCtx = null;
+      let deferredInstallPrompt = null;
+      let swRegistration = null;
+
+      // DOM elements
+      const themeColorMeta = document.getElementById('themeColorMeta');
+      const bootScreen = document.getElementById('bootScreen');
+      const bootLog = document.getElementById('bootLog');
+      const bootMemCounter = document.getElementById('bootMemCounter');
+      const skipBootBtn = document.getElementById('skipBootBtn');
+      const rtcClock = document.getElementById('rtcClock');
+      const progressCounter = document.getElementById('progressCounter');
+      const progressBar = document.getElementById('progressBar');
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const crtToggleBtn = document.getElementById('crtToggleBtn');
+      const soundToggleBtn = document.getElementById('soundToggleBtn');
+      const notifToggleBtn = document.getElementById('notifToggleBtn');
+      const alertBanner = document.getElementById('alertBanner');
+      const alertBannerText = document.getElementById('alertBannerText');
+      const alertCompleteBtn = document.getElementById('alertCompleteBtn');
+      const alertDismissBtn = document.getElementById('alertDismissBtn');
+      const taskForm = document.getElementById('taskForm');
+      const taskInput = document.getElementById('taskInput');
+      const cliMirrorText = document.getElementById('cliMirrorText');
+      const reminderDate = document.getElementById('reminderDate');
+      const reminderTime = document.getElementById('reminderTime');
+      const clearReminderBtn = document.getElementById('clearReminderBtn');
+      const filterAllBtn = document.getElementById('filterAllBtn');
+      const filterPendingBtn = document.getElementById('filterPendingBtn');
+      const filterCompletedBtn = document.getElementById('filterCompletedBtn');
+      const clearCompletedBtn = document.getElementById('clearCompletedBtn');
+      const taskList = document.getElementById('taskList');
+      const statusToast = document.getElementById('statusToast');
+      const installAppBtn = document.getElementById('installAppBtn');
+      const rebootBtn = document.getElementById('rebootBtn');
+      const confirmModal = document.getElementById('confirmModal');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalBody = document.getElementById('modalBody');
+      const modalCancelBtn = document.getElementById('modalCancelBtn');
+      const modalConfirmBtn = document.getElementById('modalConfirmBtn');
+
+      let pendingModalConfirm = null;
+
+      // Register Service Worker when served over HTTPS or localhost (required for mobile PWA install & Android/iOS notifications)
+      function registerServiceWorker() {
+        if (!('serviceWorker' in navigator)) return;
+        const proto = window.location.protocol;
+        if (proto !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+          return;
+        }
+        try {
+          navigator.serviceWorker.register('./sw.js').then(function (reg) {
+            swRegistration = reg;
+          }).catch(function () {
+            // Single-file deployment without sw.js; desktop Notification API still works
+          });
+        } catch (e) {
+          // Ignore registration errors
+        }
+      }
+
+      // Capture PWA install prompt
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        installAppBtn.textContent = '[INSTALL APP *]';
+        installAppBtn.classList.add('active');
+      });
+
+      window.addEventListener('appinstalled', function () {
+        deferredInstallPrompt = null;
+        installAppBtn.textContent = '[INSTALLED]';
+        installAppBtn.classList.remove('active');
+        setStatus('TASK-OS INSTALLED AS STANDALONE APP');
+      });
+
+      // Retro synthesized Web Audio beeps
+      function playTone(freq, duration, type, volume) {
+        if (!state.sound) return;
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) audioCtx = new AudioContextClass();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type || 'square';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(volume || 0.035, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (e) {
+          // Audio blocked or unsupported
+        }
+      }
+
+      function playAddSound() {
+        playTone(620, 0.055, 'square', 0.03);
+        setTimeout(() => playTone(880, 0.065, 'square', 0.03), 55);
+      }
+
+      function playCompleteSound() {
+        playTone(523, 0.06, 'square', 0.03);
+        setTimeout(() => playTone(659, 0.06, 'square', 0.03), 65);
+        setTimeout(() => playTone(1046, 0.1, 'square', 0.035), 130);
+      }
+
+      function playAlertSound() {
+        playTone(880, 0.09, 'sawtooth', 0.04);
+        setTimeout(() => playTone(660, 0.09, 'sawtooth', 0.04), 110);
+        setTimeout(() => playTone(880, 0.12, 'sawtooth', 0.04), 220);
+      }
+
+      function playClickSound() {
+        playTone(440, 0.03, 'square', 0.02);
+      }
+
+      // Status line feedback
+      let toastTimeout = null;
+      function setStatus(msg) {
+        statusToast.textContent = msg;
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          statusToast.textContent = 'SYSTEM READY // AWAITING COMMAND';
+        }, 4500);
+      }
+
+      // Sync visual settings
+      function applyPreferences() {
+        document.body.setAttribute('data-theme', state.theme);
+        document.body.setAttribute('data-crt', state.crt ? 'on' : 'off');
+        if (themeColorMeta) {
+          themeColorMeta.setAttribute('content', state.theme === 'green' ? '#060e08' : '#0e0904');
+        }
+        themeToggleBtn.textContent = state.theme === 'green' ? '[PHOSPHOR: GREEN]' : '[PHOSPHOR: AMBER]';
+        crtToggleBtn.textContent = state.crt ? '[CRT: ON]' : '[CRT: OFF]';
+        soundToggleBtn.textContent = state.sound ? '[SFX: ON]' : '[SFX: OFF]';
+        updateNotifButton();
+      }
+
+      function updateNotifButton() {
+        if (typeof Notification === 'undefined') {
+          notifToggleBtn.textContent = '[NOTIF: N/A]';
+          return;
+        }
+        if (Notification.permission === 'granted') {
+          notifToggleBtn.textContent = '[NOTIF: ON]';
+          notifToggleBtn.classList.add('active');
+        } else if (Notification.permission === 'denied') {
+          notifToggleBtn.textContent = '[NOTIF: BLOCKED]';
+          notifToggleBtn.classList.remove('active');
+        } else {
+          notifToggleBtn.textContent = '[NOTIF: OFF]';
+          notifToggleBtn.classList.remove('active');
+        }
+      }
+
+      // Request notification permission (works on desktop & mobile when served over HTTPS)
+      function requestNotificationPermission(silentIfAlreadyDecided) {
+        if (typeof Notification === 'undefined') {
+          if (!silentIfAlreadyDecided) {
+            setStatus('NOTIFICATIONS NOT SUPPORTED IN THIS BROWSER');
+          }
+          return Promise.resolve('unsupported');
+        }
+        if (Notification.permission === 'granted') {
+          updateNotifButton();
+          return Promise.resolve('granted');
+        }
+        if (Notification.permission === 'denied') {
+          updateNotifButton();
+          if (!silentIfAlreadyDecided) {
+            openModal(
+              'NOTIFICATIONS BLOCKED',
+              'System notifications are currently blocked for this site.\n\nTo enable phone/browser notifications:\n1. Open TASK-OS via HTTPS (using the PWA package on Netlify Drop or GitHub Pages).\n2. Tap the lock/settings icon in your browser address bar and allow Notifications.\n\nIn-app blinking terminal alerts and audio chimes remain active.',
+              null,
+              true
+            );
+          }
+          return Promise.resolve('denied');
+        }
+        try {
+          return Notification.requestPermission().then(function (perm) {
+            updateNotifButton();
+            if (perm === 'granted') {
+              setStatus('NOTIFICATIONS ENABLED // REMINDERS WILL ALERT YOUR DEVICE');
+            } else if (!silentIfAlreadyDecided) {
+              setStatus('NOTIFICATION PERMISSION NOT GRANTED');
+            }
+            return perm;
+          });
+        } catch (err) {
+          if (!silentIfAlreadyDecided) {
+            setStatus('COULD NOT REQUEST NOTIFICATION PERMISSION');
+          }
+          return Promise.resolve('error');
+        }
+      }
+
+      // Send a native notification using Service Worker first (required on Android Chrome & iOS Safari PWAs), then Desktop fallback
+      function sendSystemNotification(title, bodyText, taskId) {
+        if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+          return;
+        }
+        const options = {
+          body: bodyText,
+          icon: NOTIF_ICON,
+          badge: NOTIF_ICON,
+          tag: 'task-os-' + (taskId || 'reminder'),
+          renotify: true,
+          requireInteraction: true,
+          vibrate: [220, 100, 220],
+          data: { taskId: taskId || null }
+        };
+
+        // Prefer ServiceWorkerRegistration.showNotification (mandatory on Android & iOS PWAs)
+        if ('serviceWorker' in navigator) {
+          if (swRegistration && typeof swRegistration.showNotification === 'function') {
+            swRegistration.showNotification(title, options).catch(function () {
+              fallbackDirectNotification(title, options);
+            });
+            return;
+          }
+          navigator.serviceWorker.getRegistration().then(function (reg) {
+            if (reg && typeof reg.showNotification === 'function') {
+              swRegistration = reg;
+              reg.showNotification(title, options).catch(function () {
+                fallbackDirectNotification(title, options);
+              });
+            } else {
+              fallbackDirectNotification(title, options);
+            }
+          }).catch(function () {
+            fallbackDirectNotification(title, options);
+          });
+          return;
+        }
+
+        fallbackDirectNotification(title, options);
+      }
+
+      function fallbackDirectNotification(title, options) {
+        try {
+          const notif = new Notification(title, options);
+          notif.onclick = function () {
+            try {
+              window.focus();
+            } catch (e) {
+              // Ignore focus error
+            }
+            notif.close();
+          };
+        } catch (e) {
+          // Mobile browsers throw Illegal constructor without an active Service Worker
+        }
+      }
+
+      // Schedule exact timers for all upcoming reminders
+      function scheduleReminderTimers() {
+        reminderTimers.forEach(t => clearTimeout(t));
+        reminderTimers = [];
+        const nowMs = Date.now();
+        state.tasks.forEach(task => {
+          if (task.completed || !task.reminderISO || task.notified) return;
+          const dt = parseLocalISO(task.reminderISO);
+          if (!dt) return;
+          const delay = dt.getTime() - nowMs;
+          // Schedule setTimeout for timers up to 24 hours away
+          if (delay > 0 && delay <= 24 * 60 * 60 * 1000) {
+            reminderTimers.push(setTimeout(function () {
+              checkRemindersAndClock();
+            }, delay + 150));
+          }
+        });
+      }
+
+      // Boot animation
+      function clearBootTimers() {
+        bootTimers.forEach(t => clearTimeout(t));
+        bootTimers = [];
+      }
+
+      function finishBoot() {
+        clearBootTimers();
+        bootScreen.classList.add('hidden');
+        setTimeout(() => {
+          taskInput.focus();
+        }, 120);
+      }
+
+      function runBootSequence() {
+        clearBootTimers();
+        bootScreen.classList.remove('hidden');
+        bootLog.innerHTML = '';
+        bootMemCounter.textContent = 'MEM: 064K';
+
+        const lines = [
+          'CRT-80 ROM BIOS (C) 1984-2026 TASK-OS CORP.',
+          'CHECKING BASE MEMORY .............. 640K OK',
+          'INITIALIZING PHOSPHOR DRIVER ...... OK',
+          'LOADING LOCAL STORAGE ............. ' + state.tasks.length + ' RECORD(S)',
+          'SYNCING REAL-TIME CLOCK (RTC) ..... OK',
+          'MOUNTING TASK TERMINAL ............ READY.'
+        ];
+
+        const memSteps = [128, 256, 384, 512, 640];
+        memSteps.forEach((m, i) => {
+          bootTimers.push(setTimeout(() => {
+            bootMemCounter.textContent = 'MEM: ' + m + 'K';
+          }, 120 + i * 160));
+        });
+
+        lines.forEach((text, idx) => {
+          bootTimers.push(setTimeout(() => {
+            const div = document.createElement('div');
+            div.className = 'boot-line';
+            div.textContent = '> ' + text;
+            bootLog.appendChild(div);
+          }, 140 + idx * 230));
+        });
+
+        bootTimers.push(setTimeout(finishBoot, 1850));
+      }
+
+      // Clock & reminder evaluation
+      function formatDateTimeShort(d) {
+        return (
+          pad2(d.getMonth() + 1) + '/' +
+          pad2(d.getDate()) + ' ' +
+          pad2(d.getHours()) + ':' +
+          pad2(d.getMinutes())
+        );
+      }
+
+      function formatCountdown(diffMs) {
+        const abs = Math.abs(diffMs);
+        const totalSec = Math.floor(abs / 1000);
+        const days = Math.floor(totalSec / 86400);
+        const hours = Math.floor((totalSec % 86400) / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+
+        if (days > 0) return days + 'd ' + pad2(hours) + 'h ' + pad2(mins) + 'm';
+        if (hours > 0) return pad2(hours) + 'h ' + pad2(mins) + 'm ' + pad2(secs) + 's';
+        if (mins > 0) return pad2(mins) + 'm ' + pad2(secs) + 's';
+        return secs + 's';
+      }
+
+      function getReminderInfo(task, now) {
+        if (!task.reminderISO) return null;
+        const dt = parseLocalISO(task.reminderISO);
+        if (!dt) return null;
+        const diff = dt.getTime() - now.getTime();
+        const isSameDay =
+          dt.getFullYear() === now.getFullYear() &&
+          dt.getMonth() === now.getMonth() &&
+          dt.getDate() === now.getDate();
+
+        if (task.completed) {
+          return {
+            status: 'done',
+            label: 'DONE',
+            detail: formatDateTimeShort(dt),
+            isDue: false
+          };
+        }
+
+        if (diff <= 0) {
+          return {
+            status: 'overdue',
+            label: 'OVERDUE',
+            detail: formatDateTimeShort(dt) + ' (' + formatCountdown(diff) + ' ago)',
+            isDue: true
+          };
+        }
+
+        if (isSameDay) {
+          return {
+            status: 'today',
+            label: 'TODAY',
+            detail: pad2(dt.getHours()) + ':' + pad2(dt.getMinutes()) + ' (in ' + formatCountdown(diff) + ')',
+            isDue: false
+          };
+        }
+
+        return {
+          status: 'scheduled',
+          label: 'SCHEDULED',
+          detail: formatDateTimeShort(dt) + ' (in ' + formatCountdown(diff) + ')',
+          isDue: false
+        };
+      }
+
+      function checkRemindersAndClock() {
+        const now = new Date();
+        rtcClock.textContent =
+          now.getFullYear() + '-' +
+          pad2(now.getMonth() + 1) + '-' +
+          pad2(now.getDate()) + ' ' +
+          pad2(now.getHours()) + ':' +
+          pad2(now.getMinutes()) + ':' +
+          pad2(now.getSeconds());
+
+        let newlyTriggered = false;
+        let firstDueTask = null;
+
+        state.tasks.forEach(task => {
+          if (task.completed || !task.reminderISO) return;
+          const dt = parseLocalISO(task.reminderISO);
+          if (!dt) return;
+          if (dt.getTime() <= now.getTime()) {
+            if (!task.alertDismissed && !firstDueTask) {
+              firstDueTask = task;
+            }
+            if (!task.notified) {
+              task.notified = true;
+              newlyTriggered = true;
+              sendSystemNotification('TASK-OS // Reminder Due', task.title, task.id);
+            }
+          }
+        });
+
+        if (newlyTriggered) {
+          playAlertSound();
+          saveState();
+          renderTasks();
+        } else {
+          updateLiveBadges(now);
+        }
+
+        if (firstDueTask) {
+          activeAlertTaskId = firstDueTask.id;
+          const dt = parseLocalISO(firstDueTask.reminderISO);
+          alertBannerText.textContent =
+            '"' + firstDueTask.title + '" — due at ' + (dt ? formatDateTimeShort(dt) : 'now');
+          alertBanner.classList.add('visible');
+        } else {
+          activeAlertTaskId = null;
+          alertBanner.classList.remove('visible');
+        }
+      }
+
+      function updateLiveBadges(now) {
+        const items = taskList.querySelectorAll('.task-item[data-id]');
+        items.forEach(li => {
+          const id = li.getAttribute('data-id');
+          const task = state.tasks.find(t => t.id === id);
+          if (!task || !task.reminderISO) return;
+          const info = getReminderInfo(task, now);
+          if (!info) return;
+          const badgeEl = li.querySelector('.status-badge');
+          const detailEl = li.querySelector('.reminder-detail');
+          if (badgeEl) {
+            badgeEl.textContent = info.label;
+            badgeEl.className = 'status-badge ' + info.status;
+          }
+          if (detailEl) {
+            detailEl.textContent = '@ ' + info.detail;
+          }
+          li.classList.toggle('is-overdue', !task.completed && info.status === 'overdue');
+          li.classList.toggle('is-alerting', !task.completed && info.isDue && !task.alertDismissed);
+        });
+      }
+
+      // Render progress and filter counts
+      function renderStats() {
+        const total = state.tasks.length;
+        const done = state.tasks.filter(t => t.completed).length;
+        const pending = total - done;
+        const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+        const barWidth = 10;
+        const filled = total === 0 ? 0 : Math.round((done / total) * barWidth);
+        const barStr = '█'.repeat(filled) + '░'.repeat(barWidth - filled);
+
+        progressCounter.textContent = '[' + done + '/' + total + ' COMPLETED]';
+        progressBar.textContent = '[' + barStr + '] ' + pct + '%';
+
+        filterAllBtn.textContent = 'ALL (' + total + ')';
+        filterPendingBtn.textContent = 'PENDING (' + pending + ')';
+        filterCompletedBtn.textContent = 'COMPLETED (' + done + ')';
+
+        [filterAllBtn, filterPendingBtn, filterCompletedBtn].forEach(btn => {
+          const isActive = btn.getAttribute('data-filter') === state.filter;
+          btn.classList.toggle('active', isActive);
+          btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+
+        clearCompletedBtn.style.visibility = done > 0 ? 'visible' : 'hidden';
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Typewriter animation for newly added task
+      function animateTypewriter(el, fullText) {
+        let i = 0;
+        el.textContent = '';
+        const step = () => {
+          i += 2;
+          if (i >= fullText.length) {
+            el.textContent = fullText;
+            typingTaskId = null;
+            return;
+          }
+          el.textContent = fullText.slice(0, i) + '█';
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+
+      // Render task list
+      function renderTasks() {
+        renderStats();
+        const now = new Date();
+        const filtered = state.tasks.filter(t => {
+          if (state.filter === 'pending') return !t.completed;
+          if (state.filter === 'completed') return t.completed;
+          return true;
+        });
+
+        taskList.innerHTML = '';
+
+        if (filtered.length === 0) {
+          const empty = document.createElement('li');
+          empty.className = 'empty-state';
+          if (state.tasks.length === 0) {
+            empty.textContent = '[ NO TASKS RECORDED ]\nType a command above and press Enter to add your first task.';
+          } else if (state.filter === 'pending') {
+            empty.textContent = '[ 0 PENDING TASKS ]\nAll tasks have been completed.';
+          } else {
+            empty.textContent = '[ 0 COMPLETED TASKS ]\nCheck off a task as [X] to view it here.';
+          }
+          taskList.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach(task => {
+          const li = document.createElement('li');
+          li.className = 'task-item';
+          li.setAttribute('data-id', task.id);
+
+          const info = getReminderInfo(task, now);
+          if (task.completed) li.classList.add('is-completed');
+          if (!task.completed && info && info.status === 'overdue') li.classList.add('is-overdue');
+          if (!task.completed && info && info.isDue && !task.alertDismissed) li.classList.add('is-alerting');
+
+          const isEditing = editingId === task.id;
+          const checkSymbol = task.completed ? '[X]' : '[ ]';
+
+          let metaHtml = '';
+          if (info) {
+            metaHtml =
+              '<div class="task-meta">' +
+                '<span class="status-badge ' + info.status + '">' + info.label + '</span>' +
+                '<span class="reminder-detail">@ ' + escapeHtml(info.detail) + '</span>' +
+              '</div>';
+          }
+
+          let editHtml = '';
+          if (isEditing) {
+            const split = task.reminderISO ? task.reminderISO.split('T') : ['', ''];
+            const dVal = split[0] || '';
+            const tVal = split[1] ? split[1].slice(0, 5) : '';
+            editHtml =
+              '<div class="task-edit-panel">' +
+                '<input type="text" class="edit-text-input" data-edit-title="' + task.id + '" value="' + escapeHtml(task.title) + '" maxlength="160" aria-label="Edit task title" />' +
+                '<div class="edit-row">' +
+                  '<div class="reminder-inputs">' +
+                    '<span class="field-label">REMINDER:</span>' +
+                    '<input type="date" class="term-date-input" data-edit-date="' + task.id + '" value="' + escapeHtml(dVal) + '" aria-label="Edit reminder date" />' +
+                    '<input type="time" class="term-date-input" data-edit-time="' + task.id + '" value="' + escapeHtml(tVal) + '" aria-label="Edit reminder time" />' +
+                    '<button type="button" class="cmd-btn small" data-action="clear-edit-date" data-id="' + task.id + '">[NO DATE]</button>' +
+                  '</div>' +
+                  '<div class="task-actions">' +
+                    '<button type="button" class="cmd-btn small" data-action="cancel-edit" data-id="' + task.id + '">[CANCEL]</button>' +
+                    '<button type="button" class="cmd-btn small active" data-action="save-edit" data-id="' + task.id + '">[SAVE]</button>' +
+                  '</div>' +
+                '</div>' +
+              '</div>';
+          }
+
+          li.innerHTML =
+            '<div class="task-row">' +
+              '<div class="task-left">' +
+                '<button type="button" class="task-check-btn" data-action="toggle" data-id="' + task.id + '" aria-label="' + (task.completed ? 'Mark as pending' : 'Mark as completed') + '">' + checkSymbol + '</button>' +
+                '<div class="task-content">' +
+                  '<div class="task-title-wrap">' +
+                    '<span class="task-title">' + escapeHtml(task.title) + '</span>' +
+                    '<span class="completing-bar" aria-hidden="true"></span>' +
+                  '</div>' +
+                  metaHtml +
+                '</div>' +
+              '</div>' +
+              '<div class="task-actions">' +
+                '<button type="button" class="cmd-btn small" data-action="edit" data-id="' + task.id + '">' + (isEditing ? '[CLOSE]' : '[EDIT]') + '</button>' +
+                '<button type="button" class="cmd-btn small danger" data-action="delete" data-id="' + task.id + '">[DEL]</button>' +
+              '</div>' +
+            '</div>' +
+            editHtml;
+
+          taskList.appendChild(li);
+
+          if (typingTaskId === task.id) {
+            const titleEl = li.querySelector('.task-title');
+            if (titleEl) animateTypewriter(titleEl, task.title);
+          }
+        });
+      }
+
+      // Add task (automatically requests notification permission when a reminder is set)
+      function addTask(title, dateStr, timeStr) {
+        const cleanTitle = title.trim();
+        if (!cleanTitle) {
+          setStatus('ERROR: ENTER TASK TEXT BEFORE EXECUTING');
+          taskInput.focus();
+          return;
+        }
+
+        let reminderISO = null;
+        if (dateStr || timeStr) {
+          const now = new Date();
+          const finalDate = dateStr || (now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate()));
+          const finalTime = timeStr || '09:00';
+          reminderISO = finalDate + 'T' + finalTime;
+
+          // Request device notification permission on this user gesture if not decided yet
+          if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+            requestNotificationPermission(true);
+          }
+        }
+
+        const newTask = {
+          id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          title: cleanTitle,
+          completed: false,
+          reminderISO: reminderISO,
+          alertDismissed: false,
+          notified: false,
+          createdAt: Date.now()
+        };
+
+        state.tasks.unshift(newTask);
+        typingTaskId = newTask.id;
+        if (state.filter === 'completed') {
+          state.filter = 'all';
+        }
+        saveState();
+        scheduleReminderTimers();
+        playAddSound();
+        renderTasks();
+        checkRemindersAndClock();
+        setStatus('TASK ADDED' + (reminderISO ? ' // REMINDER ARMED' : ''));
+      }
+
+      // Toggle complete with retro ASCII progress animation
+      function toggleTask(id) {
+        if (completingIds.has(id)) return;
+        const task = state.tasks.find(t => t.id === id);
+        if (!task) return;
+
+        if (task.completed) {
+          task.completed = false;
+          task.alertDismissed = false;
+          playClickSound();
+          saveState();
+          scheduleReminderTimers();
+          renderTasks();
+          checkRemindersAndClock();
+          setStatus('TASK REOPENED: "' + task.title.slice(0, 32) + '"');
+          return;
+        }
+
+        completingIds.add(id);
+        const li = taskList.querySelector('.task-item[data-id="' + id + '"]');
+        playCompleteSound();
+
+        if (!li) {
+          task.completed = true;
+          completingIds.delete(id);
+          saveState();
+          scheduleReminderTimers();
+          renderTasks();
+          checkRemindersAndClock();
+          return;
+        }
+
+        li.classList.add('is-completing');
+        const checkBtn = li.querySelector('.task-check-btn');
+        const barEl = li.querySelector('.completing-bar');
+        if (checkBtn) checkBtn.textContent = '[X]';
+
+        const frames = ['[█░░░░░]', '[██░░░░]', '[███░░░]', '[████░░]', '[█████░]', '[██████] OK'];
+        frames.forEach((frame, idx) => {
+          setTimeout(() => {
+            if (barEl) barEl.textContent = frame;
+          }, idx * 65);
+        });
+
+        setTimeout(() => {
+          task.completed = true;
+          task.alertDismissed = true;
+          completingIds.delete(id);
+          saveState();
+          scheduleReminderTimers();
+          renderTasks();
+          checkRemindersAndClock();
+          setStatus('COMPLETED [OK]: "' + task.title.slice(0, 32) + '"');
+        }, frames.length * 65 + 90);
+      }
+
+      // Delete task with smooth retro exit
+      function deleteTask(id) {
+        const task = state.tasks.find(t => t.id === id);
+        if (!task) return;
+        playClickSound();
+        const li = taskList.querySelector('.task-item[data-id="' + id + '"]');
+        if (li) li.classList.add('is-removing');
+
+        setTimeout(() => {
+          state.tasks = state.tasks.filter(t => t.id !== id);
+          if (editingId === id) editingId = null;
+          saveState();
+          scheduleReminderTimers();
+          renderTasks();
+          checkRemindersAndClock();
+          setStatus('RECORD DELETED');
+        }, 180);
+      }
+
+      // Save inline edits
+      function saveTaskEdit(id) {
+        const task = state.tasks.find(t => t.id === id);
+        if (!task) return;
+        const titleInput = taskList.querySelector('[data-edit-title="' + id + '"]');
+        const dateInput = taskList.querySelector('[data-edit-date="' + id + '"]');
+        const timeInput = taskList.querySelector('[data-edit-time="' + id + '"]');
+
+        const newTitle = titleInput ? titleInput.value.trim() : task.title;
+        if (!newTitle) {
+          setStatus('ERROR: TASK TITLE CANNOT BE EMPTY');
+          if (titleInput) titleInput.focus();
+          return;
+        }
+
+        const dVal = dateInput ? dateInput.value : '';
+        const tVal = timeInput ? timeInput.value : '';
+        let newISO = null;
+        if (dVal || tVal) {
+          const now = new Date();
+          const finalD = dVal || (now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate()));
+          const finalT = tVal || '09:00';
+          newISO = finalD + 'T' + finalT;
+          if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+            requestNotificationPermission(true);
+          }
+        }
+
+        if (newISO !== task.reminderISO) {
+          task.alertDismissed = false;
+          task.notified = false;
+        }
+        task.title = newTitle;
+        task.reminderISO = newISO;
+        editingId = null;
+        playClickSound();
+        saveState();
+        scheduleReminderTimers();
+        renderTasks();
+        checkRemindersAndClock();
+        setStatus('TASK UPDATED');
+      }
+
+      // In-page modal (confirm or info mode)
+      function openModal(title, message, onConfirm, infoOnly) {
+        modalTitle.textContent = title;
+        modalBody.textContent = message;
+        pendingModalConfirm = onConfirm || null;
+        if (infoOnly) {
+          modalCancelBtn.style.display = 'none';
+          modalConfirmBtn.textContent = '[OK]';
+          modalConfirmBtn.classList.remove('danger');
+        } else {
+          modalCancelBtn.style.display = '';
+          modalConfirmBtn.textContent = '[CONFIRM]';
+          modalConfirmBtn.classList.add('danger');
+        }
+        confirmModal.classList.add('open');
+        modalConfirmBtn.focus();
+      }
+
+      function closeModal() {
+        confirmModal.classList.remove('open');
+        pendingModalConfirm = null;
+      }
+
+      // Update CLI block cursor position
+      function syncCursorMirror() {
+        cliMirrorText.textContent = taskInput.value;
+      }
+
+      // Event Listeners
+      taskInput.addEventListener('input', syncCursorMirror);
+      taskInput.addEventListener('focus', syncCursorMirror);
+
+      taskForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        addTask(taskInput.value, reminderDate.value, reminderTime.value);
+        taskInput.value = '';
+        reminderDate.value = '';
+        reminderTime.value = '';
+        syncCursorMirror();
+        taskInput.focus();
+      });
+
+      clearReminderBtn.addEventListener('click', function () {
+        reminderDate.value = '';
+        reminderTime.value = '';
+        playClickSound();
+        setStatus('REMINDER CLEARED');
+      });
+
+      document.querySelectorAll('[data-preset]').forEach(btn => {
+        btn.addEventListener('click', function () {
+          const preset = btn.getAttribute('data-preset');
+          const now = new Date();
+          let target = new Date(now.getTime());
+          if (preset === '1min') {
+            target = new Date(now.getTime() + 60 * 1000);
+          } else if (preset === 'today18') {
+            target.setHours(18, 0, 0, 0);
+          } else if (preset === 'tomorrow09') {
+            target.setDate(target.getDate() + 1);
+            target.setHours(9, 0, 0, 0);
+          }
+          reminderDate.value = target.getFullYear() + '-' + pad2(target.getMonth() + 1) + '-' + pad2(target.getDate());
+          reminderTime.value = pad2(target.getHours()) + ':' + pad2(target.getMinutes());
+          playClickSound();
+          setStatus('REMINDER SET: ' + formatDateTimeShort(target));
+          taskInput.focus();
+        });
+      });
+
+      document.querySelectorAll('[data-filter]').forEach(btn => {
+        btn.addEventListener('click', function () {
+          state.filter = btn.getAttribute('data-filter');
+          playClickSound();
+          saveState();
+          renderTasks();
+        });
+      });
+
+      clearCompletedBtn.addEventListener('click', function () {
+        const doneCount = state.tasks.filter(t => t.completed).length;
+        if (doneCount === 0) return;
+        playClickSound();
+        openModal(
+          'SYSTEM CONFIRMATION',
+          'Permanently remove ' + doneCount + ' completed task(s)?',
+          function () {
+            state.tasks = state.tasks.filter(t => !t.completed);
+            saveState();
+            scheduleReminderTimers();
+            renderTasks();
+            checkRemindersAndClock();
+            setStatus(doneCount + ' COMPLETED TASK(S) REMOVED');
+          },
+          false
+        );
+      });
+
+      modalCancelBtn.addEventListener('click', closeModal);
+      modalConfirmBtn.addEventListener('click', function () {
+        if (typeof pendingModalConfirm === 'function') {
+          pendingModalConfirm();
+        }
+        closeModal();
+      });
+
+      confirmModal.addEventListener('click', function (e) {
+        if (e.target === confirmModal) closeModal();
+      });
+
+      // Delegated task list events
+      taskList.addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id');
+
+        if (action === 'toggle') {
+          toggleTask(id);
+        } else if (action === 'delete') {
+          deleteTask(id);
+        } else if (action === 'edit') {
+          editingId = editingId === id ? null : id;
+          playClickSound();
+          renderTasks();
+          if (editingId) {
+            const input = taskList.querySelector('[data-edit-title="' + id + '"]');
+            if (input) input.focus();
+          }
+        } else if (action === 'cancel-edit') {
+          editingId = null;
+          playClickSound();
+          renderTasks();
+        } else if (action === 'save-edit') {
+          saveTaskEdit(id);
+        } else if (action === 'clear-edit-date') {
+          const dInput = taskList.querySelector('[data-edit-date="' + id + '"]');
+          const tInput = taskList.querySelector('[data-edit-time="' + id + '"]');
+          if (dInput) dInput.value = '';
+          if (tInput) tInput.value = '';
+          playClickSound();
+        }
+      });
+
+      taskList.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.target.matches('[data-edit-title]')) {
+          e.preventDefault();
+          const id = e.target.getAttribute('data-edit-title');
+          saveTaskEdit(id);
+        } else if (e.key === 'Escape' && editingId) {
+          editingId = null;
+          renderTasks();
+        }
+      });
+
+      // Alert banner actions
+      alertCompleteBtn.addEventListener('click', function () {
+        if (activeAlertTaskId) toggleTask(activeAlertTaskId);
+      });
+
+      alertDismissBtn.addEventListener('click', function () {
+        if (!activeAlertTaskId) return;
+        const task = state.tasks.find(t => t.id === activeAlertTaskId);
+        if (task) {
+          task.alertDismissed = true;
+          playClickSound();
+          saveState();
+          renderTasks();
+          checkRemindersAndClock();
+          setStatus('ALERT DISMISSED');
+        }
+      });
+
+      // Toolbar toggles
+      themeToggleBtn.addEventListener('click', function () {
+        state.theme = state.theme === 'green' ? 'amber' : 'green';
+        playClickSound();
+        applyPreferences();
+        saveState();
+        setStatus('PHOSPHOR SWITCHED TO ' + (state.theme === 'green' ? 'GREEN P31' : 'AMBER P3'));
+      });
+
+      crtToggleBtn.addEventListener('click', function () {
+        state.crt = !state.crt;
+        playClickSound();
+        applyPreferences();
+        saveState();
+        setStatus('CRT EFFECTS ' + (state.crt ? 'ENABLED' : 'DISABLED'));
+      });
+
+      soundToggleBtn.addEventListener('click', function () {
+        state.sound = !state.sound;
+        if (state.sound) playClickSound();
+        applyPreferences();
+        saveState();
+        setStatus('TERMINAL AUDIO ' + (state.sound ? 'ENABLED' : 'MUTED'));
+      });
+
+      notifToggleBtn.addEventListener('click', function () {
+        playClickSound();
+        requestNotificationPermission(false).then(function (perm) {
+          if (perm === 'granted') {
+            setStatus('NOTIFICATIONS ACTIVE // DEVICE WILL ALERT ON DUE TIMERS');
+          }
+        });
+      });
+
+      installAppBtn.addEventListener('click', function () {
+        playClickSound();
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          deferredInstallPrompt.userChoice.then(function (choice) {
+            if (choice && choice.outcome === 'accepted') {
+              setStatus('INSTALLING TASK-OS...');
+            } else {
+              setStatus('INSTALLATION CANCELLED');
+            }
+            deferredInstallPrompt = null;
+            installAppBtn.textContent = '[INSTALL APP]';
+            installAppBtn.classList.remove('active');
+          });
+          return;
+        }
+
+        openModal(
+          'INSTALL AS STANDALONE APP (PWA)',
+          'To install TASK-OS on your phone and receive mobile notifications, host the PWA package (index.html + manifest.json + sw.js) over HTTPS (e.g., Netlify Drop or GitHub Pages).\n\nOnce opened over HTTPS:\n1. Tap [INSTALL APP] or Browser Menu > Install App / Add to Home Screen.\n2. Tap [NOTIF: OFF] to grant mobile notification permission.',
+          null,
+          true
+        );
+      });
+
+      skipBootBtn.addEventListener('click', finishBoot);
+      rebootBtn.addEventListener('click', function () {
+        playClickSound();
+        runBootSequence();
+      });
+
+      // Re-check reminders immediately when returning to the app on mobile
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) {
+          checkRemindersAndClock();
+        }
+      });
+
+      // Keyboard shortcut to skip boot or close modal
+      document.addEventListener('keydown', function (e) {
+        if (!bootScreen.classList.contains('hidden')) {
+          if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            finishBoot();
+          }
+          return;
+        }
+        if (e.key === 'Escape' && confirmModal.classList.contains('open')) {
+          closeModal();
+        }
+      });
+
+      // Initialize app
+      registerServiceWorker();
+      applyPreferences();
+      renderTasks();
+      scheduleReminderTimers();
+      checkRemindersAndClock();
+      if (tickInterval) clearInterval(tickInterval);
+      tickInterval = setInterval(checkRemindersAndClock, 1000);
+      runBootSequence();
+    })();
+  </script>
+</body>
+</html>
